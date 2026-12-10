@@ -44,7 +44,7 @@ public class Api_services {
             System.out.println(responseStr);
             Object course_data = getCourseInfo_parse(responseStr, UserId);
         } catch (Exception e) {
-            System.out.println(e.fillInStackTrace());
+            e.printStackTrace();
         }
 
         return response;
@@ -60,9 +60,8 @@ public class Api_services {
         String Course_name = (String) content_data.get("name");
         String course_Id = (String) content_data.get("identifier");
         // parse competencies_v1 string json
-        System.out.println(content_data.get("competencies_v1"));
-        String competencyData = (String) content_data.get("competencies_v1");
-        JSONArray competencyData1 = new JSONArray(competencyData);
+        System.out.println(content_data.opt("competencies_v1"));
+        JSONArray competencyData1 = toJsonArray(content_data.opt("competencies_v1"));
 
         for (int id = 0; id < userId.length(); id++) {
             System.out.println(userId.get(id));
@@ -75,7 +74,9 @@ public class Api_services {
                 // competencies_v1 Info
                 String cmp_id = compentency_parse.get("competencyId").toString();
                 String competencyName = (String) compentency_parse.get("competencyName");
-                String competency_level = String.valueOf(compentency_parse.get("level")) ;
+                // "level" is optional on the course; null leaves competencyLevelId out of the payload
+                String competency_level = compentency_parse.has("level")
+                        ? String.valueOf(compentency_parse.get("level")) : null;
                 System.out.println("cmp_id = " + cmp_id + "competencyName = " + competencyName + "competency_level =" + competency_level);
 
                 // Call Get_entityById (CompetenceId) Api Service
@@ -83,9 +84,7 @@ public class Api_services {
                 System.out.println("get_entity_response :" + get_entity_response);
 
 
-                System.out.println(get_entity_response.get("name"));
-                String entity_name = (String) get_entity_response.get("name");
-                Integer levelId = (Integer) get_entity_response.get("levelId");
+                System.out.println(get_entity_response.optString("name"));
 
 //     Prepare passbook data
 
@@ -124,6 +123,19 @@ public class Api_services {
             }
         }
         return null;
+    }
+
+    // competencies_v1 may arrive as a native JSON array or as a JSON-encoded string;
+    // missing, null or blank values give an empty array
+    private static JSONArray toJsonArray(Object value) {
+        if (value instanceof JSONArray) {
+            return (JSONArray) value;
+        }
+        if (value instanceof String) {
+            String str = ((String) value).trim();
+            return str.isEmpty() ? new JSONArray() : new JSONArray(str);
+        }
+        return new JSONArray();
     }
 
     private void Passbook_update(String userId, JSONObject request) throws JsonProcessingException {
